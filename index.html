@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>star？- </title>
+    <style>
+        body {
+            background-color: #050505;
+            color: #d0d0d0;
+            font-family: 'Courier New', Courier, monospace;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+        }
+
+        #game-container {
+            width: 80%;
+            max-width: 800px;
+            text-align: left;
+            position: relative;
+        }
+
+        #text-display {
+            font-size: 1.8rem;
+            line-height: 1.8;
+            min-height: 300px;
+            white-space: pre-wrap;
+        }
+
+        #controls {
+            margin-top: 2rem;
+            display: none; /* 初始隐藏 */
+            flex-direction: column;
+            gap: 10px;
+            opacity: 0;
+            transition: opacity 1s ease;
+        }
+
+        /* 开始界面的遮罩层 */
+        #start-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: #000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            cursor: pointer;
+        }
+
+        #start-overlay p {
+            color: #f00;
+            font-size: 1.5rem;
+            letter-spacing: 5px;
+            text-shadow: 0 0 10px #f00;
+        }
+
+        #player-input {
+            background-color: rgba(255, 0, 0, 0.1);
+            border: 1px solid #c00;
+            color: #f00;
+            padding: 10px;
+            font-size: 1.1rem;
+            outline: none;
+            width: 100%;
+        }
+
+        #submit-btn {
+            background-color: #300;
+            color: #f00;
+            border: 1px solid #c00;
+            padding: 10px 20px;
+            cursor: pointer;
+        }
+
+        #ascii-art {
+            color: #f00;
+            font-size: 25px;
+            line-height: 1.1;
+            margin-top: 2rem;
+            white-space: pre;
+            text-align: center;
+        }
+
+        .gibberish {
+            color: #ff0000;
+            font-size: 2rem;
+            text-shadow: 0 0 15px #f00;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="start-overlay">
+        <p>星？</p >
+    </div>
+
+    <audio id="bgm" src="god_voice.mp3" loop></audio>
+
+    <div id="game-container">
+        <div id="text-display"></div>
+        <pre id="ascii-art"></pre>
+        <div id="controls">
+            <input type="text" id="player-input" placeholder="做出选择..." maxlength="1">
+            <button id="submit-btn">确认</button>
+        </div>
+    </div>
+
+    <script>
+        const storyData = {
+            preface: {
+                text: "【前言/免责声明】\n本故事纯属虚构，背景设定为平行时空的架空世界。文中出现的人物、姓名、事件均为剧情创作需要，与现实中任何真实人物、团体或机构均无关联。如有关联，纯属艺术巧合。",
+                next: "act1"
+            },
+            act1: {
+                text: "第一幕\n\n午后3点，412教室。窗外阳光惨白，室内冷气阴森。\n俊俊老师：“声音，是灵魂的采样。你们平庸的作业是在浪费我的生命。谁，敢第一个展示？”\n\n程程同学：“老师！我的《夜空中最亮的星》可不仅仅是扒带，请务必‘深度’鉴赏。”",
+                next: "act1_event"
+            },
+            act1_event: {
+                text: "音箱里传出的不再是清脆的流行音乐。由于采样率的诡异错误，原本的歌声被拉伸、扭曲、降调，变成了一场长达16分钟的、粘稠而湿冷的深渊低嘶。\n那种低频振动直接绕过耳膜，在你的胸腔里回荡。\n\n你看着程程狂热的表情和俊俊老师不断点头的节奏，忍不住笑出了声。但当你对上他们的视线时，你发现他们的眼睛里没有瞳孔，只有旋转的、如同采样信号波形般的血丝。",
+                triggerAudio: true, // 标记：在这个点播放音乐
+                next: "act2"
+            },
+            act2: {
+                text: "第二幕\n\n宿舍，凌晨12点。\n\n原本寂静的空气突然被下午那首扭曲的音乐填满。\n你刚完成作业关上电脑，准备上床休息，却突然发现世界变了。视野所及之处，全被一种令人作呕的浓稠猩红覆盖。那不是红光，而是一种有质感的、仿佛活着的暗红色。\n你的大脑像被锯子拉扯，下午那段“古神低语”变得清晰无比。你意识到，那根本不是采样错误，那是某种存在在通过声波向现实世界挤压。\n\n【系统提示：你的理智正在流失，请做出选择】\n\nA：跟随古神一起唱下去。\nB：迅速爬上床试图入睡。",
+                isChoice: true
+            },
+            endingA: {
+                text: "结局【星之观测者】：\n你张开了嘴，喉咙里发出的不再是人类的声带振动，而是超越了20Hz-20kHz范围的频率。\n你走向阳台。此时你终于理解了——那猩红的天空并不是天空，而是祂垂下的、遮蔽了星系的皮肤。\n你呢喃着要回到星空。天空裂开了无数道缝隙，那是星星，也是祂的眼睛。\n你的眼球不受控制地脱离眶窝，飞向高空，嵌入了那片猩红的“皮肤”中。\n你成为了那不可名状之躯的一部分。作为“夜空中最亮的星”，你终于能观测到全貌：这颗行星，不过是祂指尖的一粒尘埃。而你，将永远作为祂的一粒感光细胞，凝视着虚无。",
+                art: "eye"
+            },
+            endingB: {
+                text: "结局【地狱十九层】：\n你拒绝聆听，拒绝观测，拒绝承认。你在极度的恐惧中缩成一团，直到意识陷入黑暗。\n当你再次睁眼，世界彻底崩塌。没有床铺，没有宿舍。你躺在一片蠕动的、散发着铁锈味的肉泥之中。\n你环顾四周，那些血肉组成的墙壁上嵌满了密密麻麻、正在眨动的眼睛。你终于明白，你并非身处地狱，你是在祂的体内。\n俊俊老师和程程同学站在肉泥的尽头，身体已经与墙壁融合。\n俊俊老师：“你拒绝了观测，所以你只能成为祂感受痛苦的神经元。”\n程程同学：“凡人无法观测神的全貌，但这并不妨碍你成为祂身体里的一块碎肉。欢迎来到地狱十九层。”",
+                art: "flesh"
+            },
+            error: {
+                text: "祂在注视着你",
+                halt: true
+            }
+        };
+
+        const asciiArts = {
+            eye: "                 oooOooo                 \n            oooo      ooooo            \n         ooo               ooo         \n       oo                     oo       \n      o                         o      \n     o           ooooo           o     \n    o          oo     oo          o    \n    o         o   ooo   o         o    \n    o         o  o   o  o         o    \n    o         o   ooo   o         o    \n    o          oo     oo          o    \n     o           ooooo           o     \n      o                         o      \n       oo                     oo       \n         ooo               ooo         \n            oooo       ooooo            \n                 oooOooo                 ",
+            flesh: "(@)(@)(@)(@)(@)(@)(@)(@)(@)(@)(@)(@)\n(@)(@)(@)(@)(@)(@)(@)(@)(@)(@)(@)(@)\n(@)(@)(@)(@)(@)(@)(@)(@)(@)(@)(@)(@)\n(@)(@)(@)(@)(@)(@)(@)(@)(@)(@)(@)(@)\n(@)(@)(@)(@)(@)(@)(@)(@)(@)(@)(@)(@)\n(@)(@)(@)(@)(@)(@)(@)(@)(@)(@)(@)(@)"
+        };
+
+        const textDisplay = document.getElementById('text-display');
+        const asciiArtDisplay = document.getElementById('ascii-art');
+        const controls = document.getElementById('controls');
+        const playerInput = document.getElementById('player-input');
+        const submitBtn = document.getElementById('submit-btn');
+        const bgm = document.getElementById('bgm');
+        const startOverlay = document.getElementById('start-overlay');
+
+        let typewriterSpeed = 150;
+        let isTyping = false;
+
+        // 点击遮罩层开始游戏，并解锁音频
+        startOverlay.addEventListener('click', () => {
+            startOverlay.style.display = 'none';
+            showNode('preface');
+        });
+
+        function typeWriter(text, index = 0, callback) {
+            if (index < text.length) {
+                isTyping = true;
+                textDisplay.textContent += text.charAt(index);
+                setTimeout(() => typeWriter(text, index + 1, callback), typewriterSpeed);
+            } else {
+                isTyping = false;
+                if (callback) callback();
+            }
+        }
+
+        function showNode(nodeId) {
+            const node = storyData[nodeId];
+            if (!node) return;
+
+            textDisplay.textContent = "";
+            asciiArtDisplay.textContent = "";
+            controls.style.display = "none";
+
+            // 如果该节点有音频触发标记，则播放音乐
+            if (node.triggerAudio) {
+                bgm.play().catch(e => console.log("播放失败，请确保文件存在并点击了开始界面"));
+            }
+
+            if (node.halt) {
+                document.body.style.backgroundColor = "#000";
+                textDisplay.innerHTML = `<span class="gibberish">${node.text}</span>`;
+                bgm.playbackRate = 0.5; // 异常逻辑下，让音乐变慢变诡异
+                return; 
+            }
+
+            typeWriter(node.text, 0, () => {
+                if (node.isChoice) {
+                    controls.style.display = "flex";
+                    setTimeout(() => controls.style.opacity = 1, 10);
+                    playerInput.focus();
+                } else if (node.art) {
+                    asciiArtDisplay.textContent = asciiArts[node.art];
+                } else if (node.next) {
+                    setTimeout(() => showNode(node.next), 1500);
+                }
+            });
+        }
+
+        function handleSelection() {
+            if (isTyping) return;
+            const input = playerInput.value.trim().toUpperCase();
+            playerInput.value = "";
+
+            if (input === 'A') showNode('endingA');
+            else if (input === 'B') showNode('endingB');
+            else showNode('error');
+        }
+
+        submitBtn.addEventListener('click', handleSelection);
+        playerInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') handleSelection(); });
+
+    </script>
+</body>
+</html>
